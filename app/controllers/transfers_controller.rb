@@ -74,14 +74,21 @@ class TransfersController < ApplicationController
 
   # GET /transfers
   def index
-    @pagy, @transfers = pagy(current_user.transfers.recent.includes(:from_address, :to_address, :token), items: 20)
+    @pagy, @transfers = pagy(current_user.transfers.recent.includes(:from_address, :to_address, :token), limit: 50)
     # @active_batch_id = Transfer.where(status: %i[pending broadcasting]).pick(:batch_id)
   end
 
   # GET /transfers/new_dispatch
   def new_dispatch
     @from_addresses = current_user.from_addresses.where.not(keystore: nil).order(:address)
-    @pagy, @to_addresses = pagy(current_user.to_addresses.order(:address), items: 50)
+
+    # 默认只列未隐藏的接收地址（分发成功后会自动隐藏），可手动切换查看已隐藏
+    @show_hidden = params[:show_hidden].to_s == "1"
+    scope = current_user.to_addresses.order(:address)
+    @hidden_count = scope.hidden.count
+    scope = scope.visible unless @show_hidden
+    @pagy, @to_addresses = pagy(scope, limit: 50)
+
     @tokens = Token.active
     @default_token = Token.native_for(56)
   end

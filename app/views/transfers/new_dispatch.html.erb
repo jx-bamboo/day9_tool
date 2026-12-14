@@ -68,6 +68,9 @@
         <div class="panel-header">
           <span>选择接收地址</span>
           <div class="d-flex gap-2 align-items-center">
+            <%= link_to (@show_hidden ? "仅显示未隐藏" : "显示已隐藏 #{@hidden_count}"),
+                        (@show_hidden ? new_dispatch_transfers_path : new_dispatch_transfers_path(show_hidden: 1)),
+                        class: "btn-t ghost sm" %>
             <span class="text-mute" style="font-size:11px;">
               已选 <span class="num text-accent" data-dispatch-target="selectedCount">0</span> 个
             </span>
@@ -96,13 +99,20 @@
                            name="to_address_ids[]" value="<%= ta.id %>"
                            data-action="change->dispatch#refresh">
                   </td>
-                  <td><code class="num text-dim" style="font-size:12px;"><%= short_address ta.address %></code></td>
+                  <td>
+                    <% if ta.hidden? %>
+                      <span class="badge-t dim">已隐藏</span>
+                    <% end %>
+                    <code class="num text-dim" style="font-size:12px;"><%= short_address ta.address %></code>
+                  </td>
                   <td class="num"><%= ta.bnb_balance %></td>
                   <td class="num"><%= ta.token_balances %></td>
                 </tr>
               <% end %>
               <% if @to_addresses.empty? %>
-                <tr><td colspan="3" class="text-center text-mute py-4">还没有接收地址</td></tr>
+                <tr><td colspan="4" class="text-center text-mute py-4">
+                  <%= @show_hidden ? "还没有接收地址" : "没有未隐藏的接收地址" %>
+                </td></tr>
               <% end %>
             </tbody>
           </table>

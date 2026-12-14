@@ -18,8 +18,14 @@ Rails.application.routes.draw do
         post :do_import
         post :refresh_balances
         post :backup_keystore
+        patch :bulk_hide
+        patch :bulk_unhide
       end
-      member { get :qr }
+      member do
+        get   :qr
+        patch :hide
+        patch :unhide
+      end
     end
   resources :from_addresses do
      collection do

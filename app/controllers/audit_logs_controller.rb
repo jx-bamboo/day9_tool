@@ -5,7 +5,7 @@ class AuditLogsController < ApplicationController
   def index
     @pagy, @logs = pagy(
       current_user.audit_logs.recent.includes(:user, :auditable),
-      items: 10
+      limit: 10
     )
   end
 end

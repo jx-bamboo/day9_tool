@@ -6,7 +6,7 @@ class FromAddressesController < ApplicationController
   # GET /from_addresses or /from_addresses.json
   def index
     # @from_addresses = FromAddress.all
-    @pagy, @from_addresses = pagy(current_user.from_addresses, items: 20)
+    @pagy, @from_addresses = pagy(current_user.from_addresses, limit: 20)
   end
 
   # GET /from_addresses/1 or /from_addresses/1.json

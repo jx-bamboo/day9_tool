@@ -1,11 +1,18 @@
 class ToAddressesController < ApplicationController
   before_action :authenticate_user!
   include Pagy::Method
-  before_action :set_to_address, only: %i[ show edit update destroy ]
+  before_action :set_to_address, only: %i[ show edit update destroy hide unhide ]
 
   # GET /to_addresses or /to_addresses.json
   def index
-    @pagy, @to_addresses = pagy(current_user.to_addresses.all, items: 20)
+    @show_hidden = params[:hidden].to_s == "1"
+
+    scope = current_user.to_addresses
+    @visible_count = scope.visible.count
+    @hidden_count  = scope.hidden.count
+
+    list = @show_hidden ? scope.hidden : scope.visible
+    @pagy, @to_addresses = pagy(list.order(:id), limit: 50)
   end
 
   # GET /to_addresses/1 or /to_addresses/1.json
@@ -94,6 +101,28 @@ class ToAddressesController < ApplicationController
     end
   end
 
+  # PATCH /to_addresses/:id/hide
+  def hide
+    set_hidden(@to_address, true)
+    redirect_back_or_to to_addresses_path, notice: "已隐藏该接收地址"
+  end
+
+  # PATCH /to_addresses/:id/unhide
+  def unhide
+    set_hidden(@to_address, false)
+    redirect_back_or_to to_addresses_path(hidden: 1), notice: "已取消隐藏该接收地址"
+  end
+
+  # PATCH /to_addresses/bulk_hide
+  def bulk_hide
+    bulk_set_hidden(true)
+  end
+
+  # PATCH /to_addresses/bulk_unhide
+  def bulk_unhide
+    bulk_set_hidden(false)
+  end
+
   # 单条导入
   def import
     # GET 显示导入表单
@@ -165,6 +194,38 @@ class ToAddressesController < ApplicationController
     # Use callbacks to share common setup or constraints between actions.
     def set_to_address
       @to_address = ToAddress.find(params.expect(:id))
+    end
+
+    def set_hidden(record, hidden)
+      record.update!(hidden: hidden)
+      AuditService.log!(
+        action: hidden ? "to_address_hidden" : "to_address_unhidden",
+        user: current_user,
+        auditable: record,
+        metadata: { address: record.address },
+        request: request
+      )
+    end
+
+    def bulk_set_hidden(hidden)
+      ids = Array(params[:ids]).reject(&:blank?).map(&:to_i).uniq
+      fallback = hidden ? to_addresses_path : to_addresses_path(hidden: 1)
+
+      if ids.empty?
+        return redirect_back_or_to fallback, alert: "请先选择接收地址"
+      end
+
+      # 只处理当前用户、且状态确实需要变更的记录
+      scope = current_user.to_addresses.where(id: ids, hidden: !hidden)
+      count = scope.update_all(hidden: hidden, updated_at: Time.current)
+
+      AuditService.log!(
+        action: hidden ? "to_addresses_bulk_hidden" : "to_addresses_bulk_unhidden",
+        user: current_user,
+        metadata: { count: count, ids: ids },
+        request: request
+      )
+      redirect_back_or_to fallback, notice: "已#{hidden ? '隐藏' : '取消隐藏'} #{count} 个接收地址"
     end
 
     # Only allow a list of trusted parameters through.

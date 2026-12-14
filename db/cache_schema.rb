@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_11_162439) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_213000) do
   create_table "audit_logs", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "action"
@@ -66,7 +66,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_162439) do
     t.integer "user_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "hidden", default: false, null: false
     t.index ["address"], name: "index_to_addresses_on_address", unique: true
+    t.index ["hidden"], name: "index_to_addresses_on_hidden"
     t.index ["keystore"], name: "index_to_addresses_on_keystore", unique: true
     t.index ["user_id"], name: "index_to_addresses_on_user_id"
   end

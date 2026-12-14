@@ -1,12 +1,15 @@
 <% content_for :title, "To addresses" %>
 
-<div class="panel mb-4">
+<div class="panel mb-4" data-controller="select-all">
   <div class="panel-header">
     <div class="d-flex align-items-center gap-2">
       <span>接收地址</span>
       <span class="badge-t dim num" style="text-transform:none;">用于接收其他地址转账</span>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 align-items-center">
+      <button type="submit" form="to-batch-form" class="btn-t ghost sm">
+        <%= @show_hidden ? "批量取消隐藏" : "批量隐藏" %>
+      </button>
       <%= button_to "刷新余额", refresh_balances_to_addresses_path, method: :post, class: "btn-t ghost sm ms-1" %>
       <button type="button" class="btn-t ghost sm" data-bs-toggle="modal" data-bs-target="#backupToModal">
         备份私钥
@@ -14,74 +17,110 @@
     </div>
   </div>
 
+  <div class="panel-body d-flex flex-wrap align-items-center gap-2">
+    <%= link_to "未隐藏 #{@visible_count}",
+                to_addresses_path,
+                class: "btn-t sm #{@show_hidden ? 'ghost' : 'primary'}" %>
+    <%= link_to "已隐藏 #{@hidden_count}",
+                to_addresses_path(hidden: 1),
+                class: "btn-t sm #{@show_hidden ? 'primary' : 'ghost'}" %>
+    <span class="text-mute" style="font-size:11px;">
+      已选 <span class="num text-accent" data-select-all-target="counter">0</span> 个
+    </span>
+  </div>
+
   <div class="table-responsive">
     <table class="table-terminal">
       <thead>
         <tr>
+          <th style="width:36px;">
+            <input class="form-check-input" type="checkbox"
+                   data-select-all-target="all"
+                   data-action="change->select-all#toggleAll">
+          </th>
           <th>地址</th>
           <th class="num">BNB</th>
           <th class="num">其他Token</th>
           <th class="num">余额检测</th>
-          <th class="num" style="width:200px;">操作</th>
+          <th class="num" style="width:260px;">操作</th>
         </tr>
       </thead>
 
       <tbody>
-        <div id="to_addresses">
-          <% @to_addresses.each do |to_address| %>
-            <tr>
-              <td>
-                <div class="d-flex align-items-center gap-2">
-                  <span class="badge-t <%= to_address.signable? ? 'green' : 'dim' %>">
-                    <%= to_address.signable? ? "可执行" : "仅展示" %>
-                  </span>
+        <% @to_addresses.each do |to_address| %>
+          <tr>
+            <td>
+              <input class="form-check-input" type="checkbox"
+                     name="ids[]" value="<%= to_address.id %>"
+                     form="to-batch-form"
+                     data-select-all-target="checkbox"
+                     data-action="change->select-all#update">
+            </td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge-t <%= to_address.signable? ? 'green' : 'dim' %>">
+                  <%= to_address.signable? ? "可执行" : "仅展示" %>
+                </span>
+                <% if to_address.hidden? %>
+                  <span class="badge-t dim">已隐藏</span>
+                <% end %>
 
-                  <code class="num text-dim" style="font-size:12px;"><%= short_address to_address.address %></code>
-                </div>
-              </td>
-              <td class="num"><%= to_address.bnb_balance %></td>
-              <td class="num"><%= to_address.token_balances %></td>
-              <td class="num"><%= to_address.balance_checked_at&.in_time_zone('Asia/Shanghai')&.strftime('%Y.%m.%d %H:%M:%S') %></td>
+                <code class="num text-dim" style="font-size:12px;"><%= short_address to_address.address %></code>
+              </div>
+            </td>
+            <td class="num"><%= to_address.bnb_balance %></td>
+            <td class="num"><%= to_address.token_balances %></td>
+            <td class="num"><%= to_address.balance_checked_at&.in_time_zone('Asia/Shanghai')&.strftime('%Y.%m.%d %H:%M:%S') %></td>
 
-              <td class="num d-flex justify-content-end">
-                <button
-                  class="btn-t ghost sm icon-only"
-                  title="二维码"
-                  data-bs-toggle="modal"
-                  data-bs-target="#qrModal"
-                  data-qr-address="<%= to_address.address %>"
+            <td class="num d-flex justify-content-end">
+              <button
+                class="btn-t ghost sm icon-only"
+                title="二维码"
+                data-bs-toggle="modal"
+                data-bs-target="#qrModal"
+                data-qr-address="<%= to_address.address %>"
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
                 >
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <rect x="3" y="3" width="7" height="7" />
-                    <rect x="14" y="3" width="7" height="7" />
-                    <rect x="3" y="14" width="7" height="7" />
-                    <rect x="14" y="14" width="3" height="3" />
+                  <rect x="3" y="3" width="7" height="7" />
+                  <rect x="14" y="3" width="7" height="7" />
+                  <rect x="3" y="14" width="7" height="7" />
+                  <rect x="14" y="14" width="3" height="3" />
 
-                    <path d="M18 14h3v3M14 21h3v-3M18 21h3" />
-                  </svg>
-                </button>
-                <%#= link_to "详细", to_address, class: "btn-t ghost sm ms-1" %>
-                <%= button_to "删除", to_address, method: :delete, form: { data: { turbo_confirm: "确认删除？" } }, class: "btn-t ghost sm ms-1 border-warning" %>
-              </td>
-            </tr>
-          <% end %>
-        </div>
+                  <path d="M18 14h3v3M14 21h3v-3M18 21h3" />
+                </svg>
+              </button>
+              <% if to_address.hidden? %>
+                <%= button_to "取消隐藏", unhide_to_address_path(to_address), method: :patch, class: "btn-t ghost sm ms-1" %>
+              <% else %>
+                <%= button_to "隐藏", hide_to_address_path(to_address), method: :patch, class: "btn-t ghost sm ms-1" %>
+              <% end %>
+              <%= button_to "删除", to_address, method: :delete, form: { data: { turbo_confirm: "确认删除？" } }, class: "btn-t ghost sm ms-1 border-warning" %>
+            </td>
+          </tr>
+        <% end %>
 
         <% if @to_addresses.empty? %>
           <tr>
-            <td colspan="5" class="text-center text-mute py-4">还没有分发地址</td>
+            <td colspan="6" class="text-center text-mute py-4">
+              <%= @show_hidden ? "还没有已隐藏的接收地址" : "还没有接收地址" %>
+            </td>
           </tr>
         <% end %>
       </tbody>
     </table>
   </div>
+
+  <%= form_with url: @show_hidden ? bulk_unhide_to_addresses_path : bulk_hide_to_addresses_path,
+                method: :patch, local: true,
+                html: { id: "to-batch-form", data: { turbo_confirm: @show_hidden ? "确认取消隐藏选中的接收地址？" : "确认隐藏选中的接收地址？" } } do %>
+  <% end %>
 
   <div class="panel-header">
     <span class="text-mute"><%== @pagy.series_nav %></span>

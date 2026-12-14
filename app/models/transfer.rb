@@ -18,6 +18,8 @@ class Transfer < ApplicationRecord
   scope :for_batch, ->(bid) { where(batch_id: bid) }
 
   after_update_commit :broadcast_row, if: :saved_change_to_status?
+  # 分发成功后立即隐藏接收地址，避免下次分发时重复选中
+  after_update_commit :hide_to_address, if: :just_confirmed?
 
   def self.batch_summary(batch_id)
     rows = for_batch(batch_id)
@@ -31,6 +33,14 @@ class Transfer < ApplicationRecord
   end
 
   private
+
+  def just_confirmed?
+    saved_change_to_status? && confirmed?
+  end
+
+  def hide_to_address
+    to_address.update!(hidden: true) unless to_address.hidden?
+  end
 
   def broadcast_row
     Turbo::StreamsChannel.broadcast_replace_to(

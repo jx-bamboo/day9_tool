@@ -10,12 +10,12 @@ class HomeController < ApplicationController
   def index
     @from_pagy, @from_addresses = pagy(
       current_user.from_addresses,
-      items: 20,
+      limit: 20,
       root_key: "from_page"
     )
     @to_pagy, @to_addresses = pagy(
       current_user.to_addresses,
-      items: 50,
+      limit: 50,
       root_key: "to_page"
     )
     # @tokens         = Token.active
