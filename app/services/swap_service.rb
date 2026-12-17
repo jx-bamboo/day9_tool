@@ -15,6 +15,7 @@ class SwapService
   SLIPPAGE = 0.2
   DEADLINE_SECONDS = 600
   MAX_UINT = (2**256) - 1
+  QUOTE_ERROR = "无法获取报价：该代币在此网络没有 PancakeSwap 交易对或没有流动性".freeze
 
   ROUTER_ABI = [
     { "name" => "getAmountsOut", "type" => "function", "stateMutability" => "view",
@@ -70,7 +71,8 @@ class SwapService
 
   attr_reader :router_address, :wbnb
 
-  def initialize(client: BalanceService.client, chain_id: 56)
+  def initialize(client: BalanceService.client, chain_id: nil)
+    chain_id = client.chain_id if chain_id.nil?
     config = ROUTERS[chain_id.to_i] || ROUTERS[56]
     @client = client
     @router_address = config[:router]
@@ -82,22 +84,31 @@ class SwapService
     Time.current.to_i + DEADLINE_SECONDS
   end
 
-  # 买入：返回实际需要支付的 BNB（wei）
+  # 买入：返回实际需要支付的 BNB（wei）；无报价时直接报错
   def buy_input(token_contract, amount, mode)
-    return amount.to_i if mode.to_s == "bnb"
+    if mode.to_s == "bnb"
+      quoted = amounts_out(amount.to_i, [ @wbnb, token_contract ])
+      raise ArgumentError, QUOTE_ERROR if quoted <= 0
 
-    amounts_in(amount.to_i, [ @wbnb, token_contract ]).to_i
+      return amount.to_i
+    end
+
+    bnb_in = amounts_in(amount.to_i, [ @wbnb, token_contract ]).to_i
+    raise ArgumentError, QUOTE_ERROR if bnb_in <= 0
+
+    bnb_in
   end
 
   # 买入：返回 [bnb_in, calldata]
   def buy_calldata(token_contract, amount, mode, recipient, deadline = self.deadline)
     if mode.to_s == "bnb"
       bnb_in  = amount.to_i
-      min_out = (amounts_out(bnb_in, [ @wbnb, token_contract ]) * (1 - SLIPPAGE)).to_i
+      quoted  = amounts_out(bnb_in, [ @wbnb, token_contract ])
+      raise ArgumentError, QUOTE_ERROR if quoted <= 0
+
+      min_out = (quoted * (1 - SLIPPAGE)).to_i
     else
       bnb_in  = buy_input(token_contract, amount, mode)
-      raise ArgumentError, "无法获取报价（交易对可能不存在或代币不可交易）" if bnb_in <= 0
-
       min_out = (amount.to_i * (1 - SLIPPAGE)).to_i
     end
 
@@ -107,23 +118,32 @@ class SwapService
     [ bnb_in, data ]
   end
 
-  # 卖出：返回需要卖出的代币数量（最小单位）
+  # 卖出：返回需要卖出的代币数量（最小单位）；无报价时直接报错
   def sell_input(token_contract, amount, mode)
-    return amount.to_i if mode.to_s == "token_qty"
+    if mode.to_s == "token_qty"
+      quoted = amounts_out(amount.to_i, [ token_contract, @wbnb ])
+      raise ArgumentError, QUOTE_ERROR if quoted <= 0
 
-    amounts_in(amount.to_i, [ token_contract, @wbnb ]).to_i
+      return amount.to_i
+    end
+
+    token_in = amounts_in(amount.to_i, [ token_contract, @wbnb ]).to_i
+    raise ArgumentError, QUOTE_ERROR if token_in <= 0
+
+    token_in
   end
 
   # 卖出：返回 [token_in, calldata]
   def sell_calldata(token_contract, amount, mode, recipient, deadline = self.deadline)
     if mode.to_s == "token_qty"
       token_in = amount.to_i
-      min_out  = (amounts_out(token_in, [ token_contract, @wbnb ]) * (1 - SLIPPAGE)).to_i
+      quoted   = amounts_out(token_in, [ token_contract, @wbnb ])
+      raise ArgumentError, QUOTE_ERROR if quoted <= 0
+
+      min_out = (quoted * (1 - SLIPPAGE)).to_i
     else
       token_in = sell_input(token_contract, amount, mode)
-      raise ArgumentError, "无法获取报价（交易对可能不存在或代币不可交易）" if token_in <= 0
-
-      min_out = (amount.to_i * (1 - SLIPPAGE)).to_i
+      min_out  = (amount.to_i * (1 - SLIPPAGE)).to_i
     end
 
     fn = @router.function("swapExactTokensForETHSupportingFeeOnTransferTokens", args: 5)

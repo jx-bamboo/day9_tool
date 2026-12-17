@@ -6,7 +6,7 @@ class TradeJobTest < ActiveJob::TestCase
   class FakeClient
     attr_reader :sent
 
-    def initialize(gas_price: 50_000_000, balance: 0, quote: 0, token_balance: 0, receipt_status: nil)
+    def initialize(gas_price: 50_000_000, balance: 0, quote: 10**18, token_balance: 0, receipt_status: nil)
       @gas_price      = gas_price
       @balance        = balance
       @quote          = quote
@@ -15,6 +15,7 @@ class TradeJobTest < ActiveJob::TestCase
       @sent           = []
     end
 
+    def chain_id = 56
     def eth_gas_price = { "result" => format("0x%x", @gas_price) }
     def get_balance(_address) = @balance
     def get_nonce(_address) = 0

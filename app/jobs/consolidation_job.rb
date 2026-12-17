@@ -44,7 +44,7 @@ class ConsolidationJob < ApplicationJob
         key   = decrypt_key(item, password)
         from  = key.address.to_s
         token = item.token
-        chain_id = token.chain_id || 56
+        chain_id = client.chain_id
 
         raise "目标地址不能与源地址相同" if from.downcase == item.destination_address.downcase
 

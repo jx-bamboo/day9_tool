@@ -222,7 +222,7 @@ class DistributionJob < ApplicationJob
 
   # ========== 广播单笔 ==========
   def broadcast_one(client, key, transfer, nonce, gas_price)
-    chain_id = transfer.token.chain_id || 56
+    chain_id = client.chain_id
     from     = key.address.to_s
 
     tx =

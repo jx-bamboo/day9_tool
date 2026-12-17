@@ -14,6 +14,7 @@ class ConsolidationJobTest < ActiveJob::TestCase
       @sent           = []
     end
 
+    def chain_id = 56
     def eth_gas_price = { "result" => format("0x%x", @gas_price) }
     def get_balance(_address) = @balance
     def get_nonce(_address) = 0

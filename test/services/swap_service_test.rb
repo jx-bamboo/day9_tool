@@ -88,6 +88,25 @@ class SwapServiceTest < ActiveSupport::TestCase
     end
   end
 
+  test "raises a clear error when the token has no liquidity pair" do
+    service = SwapService.new(client: FakeClient.new(amounts_out: nil, amounts_in: nil), chain_id: 56)
+
+    error = assert_raises(ArgumentError) do
+      service.buy_calldata(TokenContract, 10**15, "bnb", Recipient)
+    end
+    assert_match(/交易对/, error.message)
+
+    error = assert_raises(ArgumentError) do
+      service.sell_calldata(TokenContract, 10**18, "token_qty", Recipient)
+    end
+    assert_match(/交易对/, error.message)
+  end
+
+  test "defaults to the router of the connected network" do
+    assert_equal "0x9Ac64Cc6e4415144C455BD8E4837Fea55603e5c3",
+                 SwapService.new(client: FakeClient.new, chain_id: 97).router_address
+  end
+
   test "approve targets the router with max allowance" do
     data = @service.approve_data(TokenContract)
 

@@ -93,7 +93,7 @@ class TradeJob < ApplicationJob
     sells.each do |trade|
       begin
         key = keys[trade.id]
-        svc = SwapService.new(client: client, chain_id: trade.token.chain_id || 56)
+        svc = SwapService.new(client: client, chain_id: client.chain_id)
         token_contract = trade.token.contract_address
 
         token_in = svc.sell_input(token_contract, trade.amount, trade.amount_mode)
@@ -119,7 +119,7 @@ class TradeJob < ApplicationJob
           client, key,
           to: token_contract, value: 0, data: svc.approve_data(token_contract),
           gas_limit: APPROVE_GAS_LIMIT, gas_price: gas_price,
-          chain_id: trade.token.chain_id || 56, nonce: nonce
+          chain_id: client.chain_id, nonce: nonce
         )
         trade.update!(approve_tx_hash: hash, status: :broadcasting, broadcasted_at: Time.current)
         pending[trade] = hash
@@ -165,7 +165,7 @@ class TradeJob < ApplicationJob
   def broadcast_swap(client, trade, key, gas_price)
     from      = key.address.to_s
     token     = trade.token
-    chain_id  = token.chain_id || 56
+    chain_id  = client.chain_id
     svc       = SwapService.new(client: client, chain_id: chain_id)
 
     if trade.buy?

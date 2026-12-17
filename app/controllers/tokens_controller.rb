@@ -42,7 +42,9 @@ class TokensController < ApplicationController
       return redirect_to tokens_path, alert: "合约地址格式不正确"
     end
 
-    if Token.exists?(chain_id: 56, token_type: :bep20, contract_address: contract)
+    chain_id = BalanceService.client.chain_id
+
+    if Token.exists?(chain_id: chain_id, token_type: :bep20, contract_address: contract)
       return redirect_to tokens_path, alert: "该代币已导入"
     end
 
@@ -50,7 +52,7 @@ class TokensController < ApplicationController
 
     token = Token.create!(
       contract_address: contract,
-      chain_id: 56,
+      chain_id: chain_id,
       token_type: :bep20,
       name: meta[:name],
       symbol: meta[:symbol],
