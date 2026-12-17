@@ -1,0 +1,65 @@
+<% content_for :title, "归拢" %>
+
+<div class="panel">
+  <div class="panel-header">
+    <div class="d-flex align-items-center gap-2">
+      <span>归拢记录</span>
+      <span class="badge-t dim num" style="text-transform:none;">BNB / BEP-20 归集</span>
+    </div>
+    <%= link_to "新建归拢", new_consolidation_path, class: "btn-t primary sm" %>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table-terminal">
+      <thead>
+        <tr>
+          <th>时间</th>
+          <th>批次</th>
+          <th>地址</th>
+          <th>资产</th>
+          <th>归拢到</th>
+          <th class="num">转出数量</th>
+          <th>状态</th>
+          <th class="num">TX</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @consolidations.each do |item| %>
+          <tr>
+            <td class="text-mute fs11"><%= item.created_at.in_time_zone('Asia/Shanghai').strftime("%Y.%m.%d %H:%M:%S") %></td>
+            <td><code class="num text-dim fs11"><%= item.batch_id[0, 8] %></code></td>
+            <td>
+              <span class="badge-t dim"><%= item.address_record_type == "FromAddress" ? "分发" : "接收" %></span>
+              <code class="num text-dim" style="font-size:11px;"><%= short_address item.address %></code>
+            </td>
+            <td><%= item.token.symbol %></td>
+            <td><code class="num text-dim" style="font-size:11px;"><%= short_address item.destination_address %></code></td>
+            <td class="num">
+              <% if item.amount.present? %>
+                <%= fmt_wei(item.amount, item.token.decimals) %> <%= item.token.symbol %>
+              <% else %>
+                -
+              <% end %>
+            </td>
+            <td><%= transfer_status_badge(item.status) %></td>
+            <td class="num">
+              <% if item.tx_hash.present? %>
+                <%= link_to "#{item.tx_hash[0, 6]}…", "https://bscscan.com/tx/#{item.tx_hash}", target: "_blank", class: "fs11" %>
+              <% end %>
+              <% if item.error_message.present? %>
+                <div class="text-mute fs10"><%= truncate(item.error_message, length: 48) %></div>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @consolidations.empty? %>
+          <tr><td colspan="8" class="text-center text-mute py-4">还没有归拢记录</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel-header">
+    <span class="text-mute"><%== @pagy.series_nav %></span>
+  </div>
+</div>

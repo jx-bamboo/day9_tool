@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_213000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_120001) do
   create_table "audit_logs", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "action"
@@ -22,6 +22,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_213000) do
     t.datetime "updated_at", null: false
     t.index ["auditable_type", "auditable_id"], name: "index_audit_logs_on_auditable"
     t.index ["user_id"], name: "index_audit_logs_on_user_id"
+  end
+
+  create_table "consolidations", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "batch_id", null: false
+    t.string "address_record_type", null: false
+    t.integer "address_record_id", null: false
+    t.integer "token_id", null: false
+    t.string "destination_address", null: false
+    t.decimal "amount"
+    t.integer "status", default: 0, null: false
+    t.string "tx_hash"
+    t.text "error_message"
+    t.datetime "broadcasted_at"
+    t.datetime "confirmed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["address_record_type", "address_record_id"], name: "index_consolidations_on_address_record"
+    t.index ["batch_id"], name: "index_consolidations_on_batch_id"
+    t.index ["status"], name: "index_consolidations_on_status"
+    t.index ["token_id"], name: "index_consolidations_on_token_id"
+    t.index ["user_id"], name: "index_consolidations_on_user_id"
   end
 
   create_table "from_addresses", force: :cascade do |t|
@@ -91,6 +113,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_213000) do
     t.index ["user_id"], name: "index_tokens_on_user_id"
   end
 
+  create_table "trades", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "batch_id", null: false
+    t.string "address_record_type", null: false
+    t.integer "address_record_id", null: false
+    t.integer "token_id", null: false
+    t.integer "side", default: 0, null: false
+    t.integer "amount_mode", default: 0, null: false
+    t.decimal "amount", null: false
+    t.integer "status", default: 0, null: false
+    t.string "tx_hash"
+    t.string "approve_tx_hash"
+    t.text "error_message"
+    t.datetime "broadcasted_at"
+    t.datetime "confirmed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["address_record_type", "address_record_id"], name: "index_trades_on_address_record"
+    t.index ["batch_id"], name: "index_trades_on_batch_id"
+    t.index ["status"], name: "index_trades_on_status"
+    t.index ["token_id"], name: "index_trades_on_token_id"
+    t.index ["user_id"], name: "index_trades_on_user_id"
+  end
+
   create_table "transfers", force: :cascade do |t|
     t.integer "from_address_id", null: false
     t.integer "to_address_id", null: false
@@ -141,9 +187,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_213000) do
   end
 
   add_foreign_key "audit_logs", "users"
+  add_foreign_key "consolidations", "tokens"
+  add_foreign_key "consolidations", "users"
   add_foreign_key "from_addresses", "users"
   add_foreign_key "to_addresses", "users"
   add_foreign_key "tokens", "users"
+  add_foreign_key "trades", "tokens"
+  add_foreign_key "trades", "users"
   add_foreign_key "transfers", "from_addresses"
   add_foreign_key "transfers", "to_addresses"
   add_foreign_key "transfers", "tokens"

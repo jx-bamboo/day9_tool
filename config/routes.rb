@@ -11,6 +11,8 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :trades, only: [ :index, :new, :create ]
+  resources :consolidations, only: [ :index, :new, :create ]
   resources :tokens, only: [:index, :create, :destroy]
   resources :to_addresses do
       collection do

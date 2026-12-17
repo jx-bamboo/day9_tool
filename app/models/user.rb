@@ -8,5 +8,7 @@ class User < ApplicationRecord
   has_many :from_addresses
   has_many :to_addresses
   has_many :transfers
+  has_many :trades
+  has_many :consolidations
   has_many :audit_logs
 end

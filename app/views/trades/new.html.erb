@@ -1,0 +1,87 @@
+<% content_for :title, "批量交易" %>
+
+<%= form_with url: trades_path, method: :post, local: true,
+              html: { data: { controller: "trade-form" } } do %>
+  <div class="row g-3">
+    <div class="col-lg-5">
+      <div class="panel h-100">
+        <div class="panel-header">交易参数</div>
+        <div class="panel-body">
+          <label class="form-label">地址类型</label>
+          <select name="address_type" class="form-select mb-1">
+            <option value="to">接收地址（可用 <%= @to_count %> 个）</option>
+            <option value="from">分发地址（可用 <%= @from_count %> 个）</option>
+          </select>
+          <div class="form-text mb-3">接收地址包含已隐藏的地址（已成功分发过的地址）。</div>
+
+          <label class="form-label">地址数量</label>
+          <input type="number" name="address_count" value="10" min="0" step="1"
+                 class="form-control mb-1" placeholder="留空或 0 = 全部">
+          <div class="form-text mb-3">按地址创建顺序取前 N 个；留空或 0 表示全部（单次最多 500 个）。</div>
+
+          <label class="form-label">交易币种（BEP-20）</label>
+          <select name="token_id" class="form-select mb-3"
+                  data-trade-form-target="token"
+                  data-action="change->trade-form#refresh">
+            <% @tokens.each do |t| %>
+              <option value="<%= t.id %>" data-symbol="<%= t.symbol %>" data-decimals="<%= t.decimals %>">
+                <%= t.symbol %>（<%= t.name %>）
+              </option>
+            <% end %>
+          </select>
+
+          <label class="form-label">交易方向</label>
+          <div class="d-flex gap-1 mb-3">
+            <input type="radio" name="side" id="side-buy" value="buy" checked
+                   class="btn-check" data-action="change->trade-form#refresh">
+            <label class="btn-t seg" for="side-buy">买入</label>
+            <input type="radio" name="side" id="side-sell" value="sell"
+                   class="btn-check" data-action="change->trade-form#refresh">
+            <label class="btn-t seg" for="side-sell">卖出</label>
+          </div>
+
+          <label class="form-label">数量模式</label>
+          <div class="d-flex gap-1 mb-2">
+            <input type="radio" name="amount_mode" id="mode-bnb" value="bnb" checked
+                   class="btn-check" data-action="change->trade-form#refresh">
+            <label class="btn-t seg" for="mode-bnb">按 BNB</label>
+            <input type="radio" name="amount_mode" id="mode-token" value="token_qty"
+                   class="btn-check" data-action="change->trade-form#refresh">
+            <label class="btn-t seg" for="mode-token">按代币数量</label>
+          </div>
+          <div class="text-mute mb-2" style="font-size:11px;" data-trade-form-target="hint"></div>
+
+          <label class="form-label">每个地址的数量</label>
+          <div class="input-group mb-1">
+            <input type="number" name="amount" step="0.00000001" min="0" value="0.001"
+                   class="form-control" required
+                   data-trade-form-target="amount">
+            <span class="input-group-text" data-trade-form-target="unit">BNB</span>
+          </div>
+          <div class="form-text mb-3">
+            买入/卖出统一通过 PancakeSwap V2 路由执行；卖出会自动先授权 router。
+            余额或 gas 不足的地址会单独标记失败并记录原因。
+          </div>
+
+          <label class="form-label">执行密码</label>
+          <input type="password" name="execution_password" class="form-control mb-3"
+                 autocomplete="off" required>
+          <button type="submit" class="btn-t primary w-100">提交批量交易</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="panel h-100">
+        <div class="panel-header">说明</div>
+        <div class="panel-body text-mute" style="font-size:12px; line-height:1.9;">
+          <p class="mb-2">· <b>按 BNB</b>：买入时每个地址花费指定 BNB；卖出时每个地址卖出约能得到指定 BNB 的代币。</p>
+          <p class="mb-2">· <b>按代币数量</b>：每个地址买入或卖出指定数量的代币。</p>
+          <p class="mb-2">· 批量交易使用各地址自己的 BNB 支付 gas，买入消耗 BNB，卖出需要地址持有该代币。</p>
+          <p class="mb-2">· 授权和交易都会在后台依次广播；每笔的结果、失败原因都会记录在交易记录里。</p>
+          <p class="mb-0">· 执行密码用于解密这些地址的 keystore，只在内存缓存中保留 10 分钟。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>
