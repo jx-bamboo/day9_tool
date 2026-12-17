@@ -16,8 +16,24 @@
     </ul>
   </li>
   <%= nav_link "执行分发", new_dispatch_transfers_path %>
-  <%= nav_link "批量交易", new_trade_path %>
-  <%= nav_link "归拢", new_consolidation_path %>
+  <li class="nav-item dropdown">
+    <a class="nav-link dropdown-toggle <%= "active" if request.path.start_with?("/trades") %>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+      批量交易
+    </a>
+    <ul class="dropdown-menu bg-dark">
+      <li><a class="dropdown-item text-secondary fs11" href="<%= new_trade_path %>">新建交易</a></li>
+      <li><a class="dropdown-item text-secondary fs11" href="<%= trades_path %>">交易记录</a></li>
+    </ul>
+  </li>
+  <li class="nav-item dropdown">
+    <a class="nav-link dropdown-toggle <%= "active" if request.path.start_with?("/consolidations") %>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+      归拢
+    </a>
+    <ul class="dropdown-menu bg-dark">
+      <li><a class="dropdown-item text-secondary fs11" href="<%= new_consolidation_path %>">新建归拢</a></li>
+      <li><a class="dropdown-item text-secondary fs11" href="<%= consolidations_path %>">归拢记录</a></li>
+    </ul>
+  </li>
   <%= nav_link "币种管理", tokens_path %>
   <%= nav_link "分发记录", transfers_path %>
   <%= nav_link "审计日志", audit_logs_path %>

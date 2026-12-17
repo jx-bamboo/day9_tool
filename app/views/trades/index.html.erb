@@ -3,10 +3,18 @@
 <div class="panel">
   <div class="panel-header">
     <div class="d-flex align-items-center gap-2">
-      <span>批量交易记录</span>
+      <span>交易记录</span>
       <span class="badge-t dim num" style="text-transform:none;">买入 / 卖出 BEP-20</span>
     </div>
-    <%= link_to "新建批量交易", new_trade_path, class: "btn-t primary sm" %>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <div class="d-flex gap-1">
+        <%= link_to "全部", trades_path, class: "btn-t sm #{@status_filter.nil? ? 'primary' : 'ghost'}" %>
+        <%= link_to "处理中", trades_path(status: "processing"), class: "btn-t sm #{@status_filter == 'processing' ? 'primary' : 'ghost'}" %>
+        <%= link_to "成功", trades_path(status: "confirmed"), class: "btn-t sm #{@status_filter == 'confirmed' ? 'primary' : 'ghost'}" %>
+        <%= link_to "失败", trades_path(status: "failed"), class: "btn-t sm #{@status_filter == 'failed' ? 'primary' : 'ghost'}" %>
+      </div>
+      <%= link_to "新建批量交易", new_trade_path, class: "btn-t primary sm" %>
+    </div>
   </div>
 
   <div class="table-responsive">
@@ -42,11 +50,16 @@
             </td>
             <td><%= transfer_status_badge(trade.status) %></td>
             <td class="num">
+              <% if trade.approve_tx_hash.present? %>
+                <div class="fs10 text-mute">
+                  授权：<%= link_to "#{trade.approve_tx_hash[0, 6]}…", "https://bscscan.com/tx/#{trade.approve_tx_hash}", target: "_blank" %>
+                </div>
+              <% end %>
               <% if trade.tx_hash.present? %>
                 <%= link_to "#{trade.tx_hash[0, 6]}…", "https://bscscan.com/tx/#{trade.tx_hash}", target: "_blank", class: "fs11" %>
               <% end %>
               <% if trade.error_message.present? %>
-                <div class="text-mute fs10"><%= truncate(trade.error_message, length: 48) %></div>
+                <div class="text-mute fs10" title="<%= trade.error_message %>"><%= truncate(trade.error_message, length: 60) %></div>
               <% end %>
             </td>
           </tr>

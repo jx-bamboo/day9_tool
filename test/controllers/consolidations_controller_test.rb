@@ -24,9 +24,11 @@ class ConsolidationsControllerTest < ActionDispatch::IntegrationTest
     @destination = "0x#{SecureRandom.hex(20)}"
   end
 
-  test "new renders" do
+  test "new renders with address checkboxes" do
     get new_consolidation_path
+
     assert_response :success
+    assert_select "input[name='to_address_ids[]'][type='checkbox']", count: 3
   end
 
   test "index renders" do
@@ -39,7 +41,7 @@ class ConsolidationsControllerTest < ActionDispatch::IntegrationTest
       assert_difference("Consolidation.count", 2) do
         assert_enqueued_jobs 1, only: ConsolidationJob do
           post consolidations_path, params: {
-            address_type: "to", address_count: 2,
+            address_type: "to", select_mode: "first_n", address_count: 2,
             token_id: @native.id, destination_address: @destination,
             execution_password: "password123"
           }
@@ -54,10 +56,41 @@ class ConsolidationsControllerTest < ActionDispatch::IntegrationTest
     assert items.all? { |i| i.destination_address == @destination }
   end
 
+  test "selected address ids are used when picking addresses" do
+    picked = [ @addresses.first.id, @addresses.last.id ]
+
+    with_password_check(true) do
+      assert_difference("Consolidation.count", 2) do
+        post consolidations_path, params: {
+          address_type: "to", select_mode: "selected",
+          to_address_ids: picked,
+          token_id: @native.id, destination_address: @destination,
+          execution_password: "password123"
+        }
+      end
+    end
+
+    assert_equal picked.sort, Consolidation.order(:id).last(2).map(&:address_record_id).sort
+  end
+
+  test "selected mode without any checked address is rejected" do
+    with_password_check(true) do
+      assert_no_difference("Consolidation.count") do
+        post consolidations_path, params: {
+          address_type: "to", select_mode: "selected",
+          token_id: @native.id, destination_address: @destination,
+          execution_password: "password123"
+        }
+      end
+    end
+
+    assert_redirected_to new_consolidation_path
+  end
+
   test "consolidate bep20 reports decimal-aware fields" do
     with_password_check(true) do
       post consolidations_path, params: {
-        address_type: "to", address_count: 1,
+        address_type: "to", select_mode: "all",
         token_id: @token.id, destination_address: @destination,
         execution_password: "password123"
       }
@@ -72,7 +105,7 @@ class ConsolidationsControllerTest < ActionDispatch::IntegrationTest
     with_password_check(true) do
       assert_no_difference("Consolidation.count") do
         post consolidations_path, params: {
-          address_type: "to", address_count: 1,
+          address_type: "to", select_mode: "first_n", address_count: 1,
           token_id: @native.id, destination_address: "not-an-address",
           execution_password: "password123"
         }
@@ -82,16 +115,39 @@ class ConsolidationsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_consolidation_path
   end
 
-  test "blank address count selects all addresses" do
+  test "blank address count in first_n mode selects all addresses" do
     with_password_check(true) do
       assert_difference("Consolidation.count", 3) do
         post consolidations_path, params: {
-          address_type: "to", address_count: "",
+          address_type: "to", select_mode: "first_n", address_count: "",
           token_id: @native.id, destination_address: @destination,
           execution_password: "password123"
         }
       end
     end
+  end
+
+  test "address list is paginated 50 per page and keeps cross page selection" do
+    other = User.create!(
+      email: "cons-page-#{SecureRandom.hex(4)}@example.com",
+      password: "password123", password_confirmation: "password123", confirmed_at: Time.current
+    )
+    sign_in other
+
+    addresses = (1..55).map do |i|
+      ToAddress.create!(user: other, address: format("0x%040x", 2000 + i), keystore: "keystore")
+    end
+
+    get new_consolidation_path
+    assert_response :success
+    assert_select "input[name='to_address_ids[]'][type='checkbox']", count: 50
+
+    selected = [ addresses[0].id, addresses[1].id ]
+    get new_consolidation_path(page: 2, to_address_ids: selected)
+
+    assert_response :success
+    assert_select "input[type='hidden'][name='to_address_ids[]']", count: 2
+    assert_select "input[name='to_address_ids[]'][type='checkbox']", count: 5
   end
 
   private

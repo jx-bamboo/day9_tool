@@ -1,27 +1,21 @@
 <% content_for :title, "归拢" %>
 
-<%= form_with url: consolidations_path, method: :post, local: true do %>
+<%= form_with url: consolidations_path, method: :post, local: true,
+              html: { data: { turbo: false, controller: "batch-form" } } do %>
+  <input type="hidden" name="address_type" value="<%= @address_type %>">
+
   <div class="row g-3">
-    <div class="col-lg-5">
+    <div class="col-lg-4">
       <div class="panel h-100">
-        <div class="panel-header">归拢参数</div>
+        <div class="panel-header d-flex justify-content-between align-items-center">
+          <span>归拢参数</span>
+          <%= link_to "归拢记录", consolidations_path, class: "btn-t ghost sm" %>
+        </div>
         <div class="panel-body">
-          <label class="form-label">地址类型</label>
-          <select name="address_type" class="form-select mb-1">
-            <option value="to">接收地址（可用 <%= @to_count %> 个）</option>
-            <option value="from">分发地址（可用 <%= @from_count %> 个）</option>
-          </select>
-          <div class="form-text mb-3">接收地址包含已隐藏的地址。</div>
-
-          <label class="form-label">地址数量</label>
-          <input type="number" name="address_count" value="10" min="0" step="1"
-                 class="form-control mb-1" placeholder="留空或 0 = 全部">
-          <div class="form-text mb-3">按地址创建顺序取前 N 个；留空或 0 表示全部（单次最多 500 个）。</div>
-
           <label class="form-label">归拢资产</label>
           <select name="token_id" class="form-select mb-3">
             <% @tokens.each do |t| %>
-              <option value="<%= t.id %>">
+              <option value="<%= t.id %>" <%= "selected" if @form_values[:token_id].to_s == t.id.to_s %>>
                 <%= t.symbol %> <%= t.native? ? "（BNB 原生币）" : "（BEP-20）" %>
               </option>
             <% end %>
@@ -29,8 +23,35 @@
 
           <label class="form-label">归拢到地址</label>
           <input type="text" name="destination_address" class="form-control mb-1"
-                 placeholder="0x..." required>
+                 value="<%= @form_values[:destination] %>" placeholder="0x..." required>
           <div class="form-text mb-3">每个地址的全部余额（BNB 会预留 gas）都会转到这个地址。</div>
+
+          <label class="form-label">选择方式</label>
+          <div class="d-flex gap-1 mb-2">
+            <input type="radio" name="select_mode" id="sel-selected" value="selected"
+                   class="btn-check" <%= "checked" if @form_values[:select_mode] == "selected" %>
+                   data-action="change->batch-form#refresh">
+            <label class="btn-t seg" for="sel-selected">勾选地址</label>
+            <input type="radio" name="select_mode" id="sel-first" value="first_n"
+                   class="btn-check" <%= "checked" if @form_values[:select_mode] == "first_n" %>
+                   data-action="change->batch-form#refresh">
+            <label class="btn-t seg" for="sel-first">前 N 个</label>
+            <input type="radio" name="select_mode" id="sel-all" value="all"
+                   class="btn-check" <%= "checked" if @form_values[:select_mode] == "all" %>
+                   data-action="change->batch-form#refresh">
+            <label class="btn-t seg" for="sel-all">全部</label>
+          </div>
+
+          <div class="input-group mb-2 <%= "d-none" unless @form_values[:select_mode] == "first_n" %>"
+               data-batch-form-target="countField">
+            <span class="input-group-text">前</span>
+            <input type="number" name="address_count" min="1" step="1"
+                   value="<%= @form_values[:address_count] %>" class="form-control">
+            <span class="input-group-text">个地址</span>
+          </div>
+          <div class="form-text mb-3">
+            「勾选地址」在右侧逐页勾选；「前 N 个」按创建顺序取前 N 个；「全部」最多处理 500 个地址。
+          </div>
 
           <label class="form-label">执行密码</label>
           <input type="password" name="execution_password" class="form-control mb-3"
@@ -40,14 +61,19 @@
       </div>
     </div>
 
-    <div class="col-lg-7">
-      <div class="panel h-100">
-        <div class="panel-header">说明</div>
-        <div class="panel-body text-mute" style="font-size:12px; line-height:1.9;">
-          <p class="mb-2">· <b>BNB 归拢</b>：转出地址余额减去预留 gas 后的全部 BNB。</p>
-          <p class="mb-2">· <b>BEP-20 归拢</b>：转出该代币的全部余额，需要地址里有 BNB 支付 gas，不够会单独记录失败。</p>
-          <p class="mb-2">· 每个地址单独一笔交易，结果和失败原因都会记录在归拢记录里。</p>
-          <p class="mb-0">· 执行密码用于解密这些地址的 keystore，只在内存缓存中保留 10 分钟。</p>
+    <div class="col-lg-8">
+      <div class="panel">
+        <div class="panel-header">选择地址</div>
+        <div class="panel-body">
+          <%= render "shared/address_picker",
+                     address_type: @address_type,
+                     addresses: @addresses,
+                     pagy: @pagy,
+                     selected_ids: @selected_ids,
+                     id_field: @address_type == "from" ? "from_address_ids" : "to_address_ids",
+                     picker_path: new_consolidation_path,
+                     to_count: @to_count,
+                     from_count: @from_count %>
         </div>
       </div>
     </div>

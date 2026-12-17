@@ -6,7 +6,15 @@
       <span>归拢记录</span>
       <span class="badge-t dim num" style="text-transform:none;">BNB / BEP-20 归集</span>
     </div>
-    <%= link_to "新建归拢", new_consolidation_path, class: "btn-t primary sm" %>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <div class="d-flex gap-1">
+        <%= link_to "全部", consolidations_path, class: "btn-t sm #{@status_filter.nil? ? 'primary' : 'ghost'}" %>
+        <%= link_to "处理中", consolidations_path(status: "processing"), class: "btn-t sm #{@status_filter == 'processing' ? 'primary' : 'ghost'}" %>
+        <%= link_to "成功", consolidations_path(status: "confirmed"), class: "btn-t sm #{@status_filter == 'confirmed' ? 'primary' : 'ghost'}" %>
+        <%= link_to "失败", consolidations_path(status: "failed"), class: "btn-t sm #{@status_filter == 'failed' ? 'primary' : 'ghost'}" %>
+      </div>
+      <%= link_to "新建归拢", new_consolidation_path, class: "btn-t primary sm" %>
+    </div>
   </div>
 
   <div class="table-responsive">
@@ -47,7 +55,7 @@
                 <%= link_to "#{item.tx_hash[0, 6]}…", "https://bscscan.com/tx/#{item.tx_hash}", target: "_blank", class: "fs11" %>
               <% end %>
               <% if item.error_message.present? %>
-                <div class="text-mute fs10"><%= truncate(item.error_message, length: 48) %></div>
+                <div class="text-mute fs10" title="<%= item.error_message %>"><%= truncate(item.error_message, length: 60) %></div>
               <% end %>
             </td>
           </tr>
