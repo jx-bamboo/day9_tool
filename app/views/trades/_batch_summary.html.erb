@@ -1,0 +1,7 @@
+<div id="trade_batch_summary" class="panel-body d-flex flex-wrap gap-2 align-items-center" style="font-size:12px;">
+  <span class="badge-t dim">共 <span class="num"><%= summary[:total] %></span> 笔</span>
+  <span class="badge-t dim">待处理 <span class="num"><%= summary[:pending] %></span></span>
+  <span class="badge-t yellow">广播中 <span class="num"><%= summary[:broadcasting] %></span></span>
+  <span class="badge-t green">成功 <span class="num"><%= summary[:confirmed] %></span></span>
+  <span class="badge-t red">失败 <span class="num"><%= summary[:failed] %></span></span>
+</div>

@@ -10,7 +10,22 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_120001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_151000) do
+  create_table "address_generations", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "address_type", null: false
+    t.integer "count", null: false
+    t.integer "generated_count", default: 0, null: false
+    t.integer "status", default: 0, null: false
+    t.text "error_message"
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status"], name: "index_address_generations_on_status"
+    t.index ["user_id"], name: "index_address_generations_on_user_id"
+  end
+
   create_table "audit_logs", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "action"
@@ -184,6 +199,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120001) do
     t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true
   end
 
+  add_foreign_key "address_generations", "users"
   add_foreign_key "audit_logs", "users"
   add_foreign_key "consolidations", "tokens"
   add_foreign_key "consolidations", "users"

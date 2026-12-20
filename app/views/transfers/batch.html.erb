@@ -1,0 +1,49 @@
+<% content_for :title, "分发进度" %>
+
+<% if @active %>
+  <% content_for :head do %>
+    <meta http-equiv="refresh" content="5">
+  <% end %>
+<% end %>
+
+<%= turbo_stream_from "batch_#{@batch_id}" %>
+
+<div class="panel">
+  <div class="panel-header">
+    <div class="d-flex align-items-center gap-2">
+      <span>批次 <code><%= @batch_id[0, 8] %></code></span>
+      <span class="badge-t <%= @active ? 'yellow' : 'dim' %>"><%= @active ? "执行中" : "已结束" %></span>
+    </div>
+    <div class="d-flex gap-2">
+      <% if @active %>
+        <%= button_to "暂停", pause_transfers_path(batch_id: @batch_id), method: :post, class: "btn-t ghost sm" %>
+        <%= button_to "继续", resume_transfers_path(batch_id: @batch_id), method: :post, class: "btn-t ghost sm" %>
+      <% end %>
+      <%= link_to "分发记录", transfers_path, class: "btn-t ghost sm" %>
+    </div>
+  </div>
+
+  <%= render "transfers/batch_summary", summary: @summary %>
+
+  <div class="table-responsive">
+    <table class="table-terminal">
+      <thead>
+        <tr>
+          <th>时间</th>
+          <th>批次</th>
+          <th>分发地址</th>
+          <th>接收地址</th>
+          <th>币种</th>
+          <th class="num">金额</th>
+          <th>状态</th>
+          <th class="num">TX</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @transfers.each do |transfer| %>
+          <%= render "transfers/row", transfer: transfer %>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

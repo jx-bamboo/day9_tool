@@ -1,19 +1,25 @@
 Rails.application.routes.draw do
-  resources :audit_logs, only: [:index]
+  resources :audit_logs, only: [ :index ]
 
   # 关键：new_dispatch 用 collection 的 get，dispatch/pause/resume 用 post
-  resources :transfers, only: [:index, :show] do
+  resources :transfers, only: [ :index, :show ] do
     collection do
       get  :new_dispatch
+      get  :batch
       post :submit_dispatch
       post :pause
       post :resume
     end
   end
 
-  resources :trades, only: [ :index, :new, :create ]
-  resources :consolidations, only: [ :index, :new, :create ]
-  resources :tokens, only: [:index, :create, :destroy]
+  resources :trades, only: [ :index, :new, :create ] do
+    collection { get :batch }
+  end
+  resources :consolidations, only: [ :index, :new, :create ] do
+    collection { get :batch }
+  end
+  resources :address_generations, only: [ :show ]
+  resources :tokens, only: [ :index, :create, :destroy ]
   resources :to_addresses do
       collection do
         get  :import

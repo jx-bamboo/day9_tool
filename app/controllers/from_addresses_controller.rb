@@ -23,20 +23,20 @@ class FromAddressesController < ApplicationController
   end
 
   # POST /from_addresses or /from_addresses.json
-#   def create
-#     @from_address = FromAddress.new(from_address_params)
-#
-#     respond_to do |format|
-#       if @from_address.save
-#         format.html { redirect_to @from_address, notice: "From address was successfully created." }
-#         format.json { render :show, status: :created, location: @from_address }
-#       else
-#         format.html { render :new, status: :unprocessable_content }
-#         format.json { render json: @from_address.errors, status: :unprocessable_content }
-#       end
-#     end
-#   end
-# 覆盖 scaffold 的 create，支持批量生成
+  #   def create
+  #     @from_address = FromAddress.new(from_address_params)
+  #
+  #     respond_to do |format|
+  #       if @from_address.save
+  #         format.html { redirect_to @from_address, notice: "From address was successfully created." }
+  #         format.json { render :show, status: :created, location: @from_address }
+  #       else
+  #         format.html { render :new, status: :unprocessable_content }
+  #         format.json { render json: @from_address.errors, status: :unprocessable_content }
+  #       end
+  #     end
+  #   end
+  # 覆盖 scaffold 的 create，支持批量生成
   def create
     count    = params[:count].to_i
     password = params[:encryption_password]
@@ -45,23 +45,18 @@ class FromAddressesController < ApplicationController
       return redirect_to from_addresses_path, alert: "两次密码不一致"
     end
 
-    if count < 1 || password.to_s.length < 8
-      return redirect_to from_addresses_path, alert: "数量 ≥ 1 且密码 ≥ 8 位"
+    if count < 1 || count > 500 || password.to_s.length < 8
+      return redirect_to from_addresses_path, alert: "数量 1~500 且密码 ≥ 8 位"
     end
 
-    rows = WalletService.generate_batch(count: count, password: password, user: current_user)
-    rows.each do |r|
-      FromAddress.create!(r.merge(user: current_user))
-    end
-
-    AuditService.log!(
-      action: "from_address_created",
-      user: current_user,
-      request: request,
-      auditable: @from_address,
-      metadata: { count: count }
+    generation = current_user.address_generations.create!(
+      address_type: "from", count: count, status: :pending
     )
-    redirect_to from_addresses_path, notice: "成功生成 #{count} 个分发地址"
+    Rails.cache.write("generation_pwd:#{generation.id}", password, expires_in: 1.hour)
+    AddressGenerationJob.perform_later(generation.id)
+
+    redirect_to address_generation_path(generation),
+                notice: "已提交生成 #{count} 个分发地址，正在后台生成"
   rescue => e
     redirect_to from_addresses_path, alert: e.message
   end

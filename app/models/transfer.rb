@@ -51,6 +51,8 @@ class Transfer < ApplicationRecord
     )
 
     summary = self.class.batch_summary(batch_id)
+    broadcast_summary(summary)
+
     return unless summary[:pending].zero? && summary[:broadcasting].zero?
 
     Turbo::StreamsChannel.broadcast_prepend_to(
@@ -62,5 +64,16 @@ class Transfer < ApplicationRecord
         message: "批次 #{batch_id[0, 8]} 完成：成功 #{summary[:confirmed]} 笔，失败 #{summary[:failed]} 笔"
       }
     )
+  end
+
+  def broadcast_summary(summary)
+    Turbo::StreamsChannel.broadcast_replace_to(
+      "batch_#{batch_id}",
+      target: "batch_summary",
+      partial: "transfers/batch_summary",
+      locals: { summary: summary }
+    )
+  rescue => e
+    Rails.logger.warn("[Transfer][summary broadcast] #{e.class}: #{e.message}")
   end
 end

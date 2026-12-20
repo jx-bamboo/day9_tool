@@ -1,0 +1,40 @@
+<div id="address_generation_progress" class="panel">
+  <div class="panel-header">
+    <div class="d-flex align-items-center gap-2">
+      <span>生成<%= generation.label %></span>
+      <span class="badge-t <%= generation.completed? ? 'green' : (generation.failed? ? 'red' : 'yellow') %>">
+        <%= generation.status_label %>
+      </span>
+    </div>
+    <%= link_to "返回#{generation.label}", generation.to_address? ? to_addresses_path : from_addresses_path,
+                class: "btn-t ghost sm" %>
+  </div>
+
+  <div class="panel-body">
+    <div class="d-flex justify-content-between mb-1" style="font-size:12px;">
+      <span class="text-mute">生成进度</span>
+      <span class="num"><%= generation.generated_count %> / <%= generation.count %>（<%= generation.progress_percent %>%）</span>
+    </div>
+
+    <div class="progress" style="height:10px; background:var(--bg-elev);">
+      <div class="progress-bar" role="progressbar"
+           aria-valuenow="<%= generation.progress_percent %>" aria-valuemin="0" aria-valuemax="100"
+           style="width:<%= generation.progress_percent %>%; background:var(--accent);"></div>
+    </div>
+
+    <% if generation.failed? %>
+      <div class="text-danger mt-2" style="font-size:12px;">
+        生成失败：<%= generation.error_message %>
+      </div>
+    <% elsif generation.completed? %>
+      <div class="text-mute mt-2" style="font-size:12px;">
+        生成完成，共 <%= generation.generated_count %> 个<%= generation.label %>。
+        <%= link_to "查看#{generation.label}", generation.to_address? ? to_addresses_path : from_addresses_path %>
+      </div>
+    <% else %>
+      <div class="text-mute mt-2" style="font-size:12px;">
+        正在后台生成，进度会自动更新…
+      </div>
+    <% end %>
+  </div>
+</div>

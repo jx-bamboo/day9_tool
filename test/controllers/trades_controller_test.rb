@@ -63,8 +63,8 @@ class TradesControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
-    assert_redirected_to trades_path
     trades = Trade.order(:id).last(2)
+    assert_redirected_to batch_trades_path(batch_id: trades.first.batch_id)
     assert_equal @addresses.first(2).map(&:id), trades.map(&:address_record_id)
     assert trades.all?(&:buy?)
     assert trades.all?(&:bnb?)
@@ -125,8 +125,8 @@ class TradesControllerTest < ActionDispatch::IntegrationTest
       }
     end
 
-    assert_redirected_to trades_path
     trade = Trade.order(:id).last
+    assert_redirected_to batch_trades_path(batch_id: trade.batch_id)
     assert trade.sell?
     assert trade.token_qty?
     assert_equal 400 * 10**18, trade.amount

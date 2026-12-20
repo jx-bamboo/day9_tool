@@ -10,5 +10,6 @@ class User < ApplicationRecord
   has_many :transfers
   has_many :trades
   has_many :consolidations
+  has_many :address_generations
   has_many :audit_logs
 end

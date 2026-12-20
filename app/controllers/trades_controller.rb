@@ -18,6 +18,17 @@ class TradesController < ApplicationController
     @pagy, @trades = pagy(scope, limit: 50)
   end
 
+  # GET /trades/batch?batch_id=xxx
+  def batch
+    @batch_id = params[:batch_id].to_s
+    @trades = current_user.trades.for_batch(@batch_id)
+                .includes(:token, :address_record).order(:id)
+    return redirect_to trades_path, alert: "未找到批次" if @trades.empty?
+
+    @summary = Trade.batch_summary(@batch_id)
+    @active  = @summary[:pending].positive? || @summary[:broadcasting].positive?
+  end
+
   # GET /trades/new
   def new
     @tokens     = Token.bep20.order(:symbol)
@@ -96,7 +107,7 @@ class TradesController < ApplicationController
 
     TradeJob.perform_later(batch_id, current_user.id)
 
-    redirect_to trades_path,
+    redirect_to batch_trades_path(batch_id: batch_id),
                 notice: "已提交 #{trades.size} 笔#{side == 'buy' ? '买入' : '卖出'}（批次 #{batch_id[0, 8]}），后台执行中"
   rescue ActiveRecord::RecordNotFound => e
     redirect_to new_trade_path, alert: "未找到记录：#{e.message}"

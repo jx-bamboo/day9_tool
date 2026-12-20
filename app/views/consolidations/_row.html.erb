@@ -1,0 +1,29 @@
+<tr id="consolidation_row_<%= item.id %>">
+  <td class="text-mute fs11"><%= item.created_at.in_time_zone('Asia/Shanghai').strftime("%Y.%m.%d %H:%M:%S") %></td>
+  <td>
+    <%= link_to item.batch_id[0, 8], batch_consolidations_path(batch_id: item.batch_id),
+                class: "num text-dim fs11", title: "查看批次进度" %>
+  </td>
+  <td>
+    <span class="badge-t dim"><%= item.address_record_type == "FromAddress" ? "分发" : "接收" %></span>
+    <code class="num text-dim" style="font-size:11px;"><%= short_address item.address %></code>
+  </td>
+  <td><%= item.token.symbol %></td>
+  <td><code class="num text-dim" style="font-size:11px;"><%= short_address item.destination_address %></code></td>
+  <td class="num">
+    <% if item.amount.present? %>
+      <%= fmt_wei(item.amount, item.token.decimals) %> <%= item.token.symbol %>
+    <% else %>
+      -
+    <% end %>
+  </td>
+  <td><%= transfer_status_badge(item.status) %></td>
+  <td class="num">
+    <% if item.tx_hash.present? %>
+      <%= link_to "#{item.tx_hash[0, 6]}…", "https://bscscan.com/tx/#{item.tx_hash}", target: "_blank", class: "fs11" %>
+    <% end %>
+    <% if item.error_message.present? %>
+      <div class="text-mute fs10" title="<%= item.error_message %>"><%= truncate(item.error_message, length: 60) %></div>
+    <% end %>
+  </td>
+</tr>

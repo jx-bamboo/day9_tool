@@ -1,0 +1,11 @@
+<% content_for :title, "生成#{@generation.label}" %>
+
+<% if @generation.active? %>
+  <% content_for :head do %>
+    <meta http-equiv="refresh" content="3">
+  <% end %>
+<% end %>
+
+<%= turbo_stream_from "address_generation_#{@generation.id}" %>
+
+<%= render "address_generations/progress", generation: @generation %>

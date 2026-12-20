@@ -18,6 +18,17 @@ class ConsolidationsController < ApplicationController
     @pagy, @consolidations = pagy(scope, limit: 50)
   end
 
+  # GET /consolidations/batch?batch_id=xxx
+  def batch
+    @batch_id = params[:batch_id].to_s
+    @consolidations = current_user.consolidations.for_batch(@batch_id)
+                        .includes(:token, :address_record).order(:id)
+    return redirect_to consolidations_path, alert: "未找到批次" if @consolidations.empty?
+
+    @summary = Consolidation.batch_summary(@batch_id)
+    @active  = @summary[:pending].positive? || @summary[:broadcasting].positive?
+  end
+
   # GET /consolidations/new
   def new
     @tokens     = [ Token.native_for(56), *Token.bep20.order(:symbol) ]
@@ -84,7 +95,7 @@ class ConsolidationsController < ApplicationController
 
     ConsolidationJob.perform_later(batch_id, current_user.id)
 
-    redirect_to consolidations_path,
+    redirect_to batch_consolidations_path(batch_id: batch_id),
                 notice: "已提交 #{items.size} 个地址的归拢（批次 #{batch_id[0, 8]}），后台执行中"
   rescue ActiveRecord::RecordNotFound => e
     redirect_to new_consolidation_path, alert: "未找到记录：#{e.message}"

@@ -1,0 +1,43 @@
+<% content_for :title, "归拢进度" %>
+
+<% if @active %>
+  <% content_for :head do %>
+    <meta http-equiv="refresh" content="5">
+  <% end %>
+<% end %>
+
+<%= turbo_stream_from "consolidation_batch_#{@batch_id}" %>
+
+<div class="panel">
+  <div class="panel-header">
+    <div class="d-flex align-items-center gap-2">
+      <span>批次 <code><%= @batch_id[0, 8] %></code></span>
+      <span class="badge-t <%= @active ? 'yellow' : 'dim' %>"><%= @active ? "执行中" : "已结束" %></span>
+    </div>
+    <%= link_to "归拢记录", consolidations_path, class: "btn-t ghost sm" %>
+  </div>
+
+  <%= render "consolidations/batch_summary", summary: @summary %>
+
+  <div class="table-responsive">
+    <table class="table-terminal">
+      <thead>
+        <tr>
+          <th>时间</th>
+          <th>批次</th>
+          <th>地址</th>
+          <th>资产</th>
+          <th>归拢到</th>
+          <th class="num">转出数量</th>
+          <th>状态</th>
+          <th class="num">TX</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @consolidations.each do |item| %>
+          <%= render "consolidations/row", item: item %>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

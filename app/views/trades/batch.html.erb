@@ -1,0 +1,43 @@
+<% content_for :title, "交易进度" %>
+
+<% if @active %>
+  <% content_for :head do %>
+    <meta http-equiv="refresh" content="5">
+  <% end %>
+<% end %>
+
+<%= turbo_stream_from "trade_batch_#{@batch_id}" %>
+
+<div class="panel">
+  <div class="panel-header">
+    <div class="d-flex align-items-center gap-2">
+      <span>批次 <code><%= @batch_id[0, 8] %></code></span>
+      <span class="badge-t <%= @active ? 'yellow' : 'dim' %>"><%= @active ? "执行中" : "已结束" %></span>
+    </div>
+    <%= link_to "交易记录", trades_path, class: "btn-t ghost sm" %>
+  </div>
+
+  <%= render "trades/batch_summary", summary: @summary %>
+
+  <div class="table-responsive">
+    <table class="table-terminal">
+      <thead>
+        <tr>
+          <th>时间</th>
+          <th>批次</th>
+          <th>地址</th>
+          <th>方向</th>
+          <th>币种</th>
+          <th class="num">数量</th>
+          <th>状态</th>
+          <th class="num">TX</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @trades.each do |trade| %>
+          <%= render "trades/row", trade: trade %>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

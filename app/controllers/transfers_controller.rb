@@ -75,7 +75,20 @@ class TransfersController < ApplicationController
   # GET /transfers
   def index
     @pagy, @transfers = pagy(current_user.transfers.recent.includes(:from_address, :to_address, :token), limit: 50)
-    # @active_batch_id = Transfer.where(status: %i[pending broadcasting]).pick(:batch_id)
+    @active_batch_id = current_user.transfers.where(status: %i[pending broadcasting]).order(:id).pick(:batch_id)
+  end
+
+  # GET /transfers/batch?batch_id=xxx
+  def batch
+    @batch_id = params[:batch_id].to_s
+    @transfers = current_user.transfers.for_batch(@batch_id)
+                  .includes(:from_address, :to_address, :token).order(:id)
+    if @transfers.empty?
+      return redirect_to transfers_path, alert: "未找到批次"
+    end
+
+    @summary = Transfer.batch_summary(@batch_id)
+    @active  = @summary[:pending].positive? || @summary[:broadcasting].positive?
   end
 
   # GET /transfers/new_dispatch
@@ -144,7 +157,7 @@ class TransfersController < ApplicationController
 
     DistributionJob.perform_later(batch_id, current_user.id)
 
-    redirect_to transfers_path,
+    redirect_to batch_transfers_path(batch_id: batch_id),
                 notice: "已提交 #{transfers.count} 笔分发（批次 #{batch_id[0, 8]}），后台执行中"
   rescue ActiveRecord::RecordNotFound => e
     redirect_to new_dispatch_transfers_path, alert: "未找到记录：#{e.message}"
@@ -165,7 +178,7 @@ class TransfersController < ApplicationController
       metadata: { batch_id: batch_id },
       request: request
     )
-    redirect_to transfers_path, notice: "批次 #{batch_id[0, 8]} 已暂停"
+    redirect_to batch_transfers_path(batch_id: batch_id), notice: "批次 #{batch_id[0, 8]} 已暂停"
   end
 
   # POST /transfers/resume
@@ -178,7 +191,7 @@ class TransfersController < ApplicationController
       metadata: { batch_id: batch_id },
       request: request
     )
-    redirect_to transfers_path, notice: "批次 #{batch_id[0, 8]} 已恢复"
+    redirect_to batch_transfers_path(batch_id: batch_id), notice: "批次 #{batch_id[0, 8]} 已恢复"
   end
 
   # GET /transfers/:id

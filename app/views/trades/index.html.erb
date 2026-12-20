@@ -33,36 +33,7 @@
       </thead>
       <tbody>
         <% @trades.each do |trade| %>
-          <tr>
-            <td class="text-mute fs11"><%= trade.created_at.in_time_zone('Asia/Shanghai').strftime("%Y.%m.%d %H:%M:%S") %></td>
-            <td><code class="num text-dim fs11"><%= trade.batch_id[0, 8] %></code></td>
-            <td>
-              <span class="badge-t dim"><%= trade.address_record_type == "FromAddress" ? "分发" : "接收" %></span>
-              <code class="num text-dim" style="font-size:11px;"><%= short_address trade.address %></code>
-            </td>
-            <td>
-              <span class="badge-t <%= trade.buy? ? 'green' : 'yellow' %>"><%= trade.buy? ? "买入" : "卖出" %></span>
-            </td>
-            <td><%= trade.token.symbol %></td>
-            <td class="num">
-              <%= fmt_wei(trade.amount, trade.amount_mode == "bnb" ? 18 : trade.token.decimals) %>
-              <%= trade.amount_mode == "bnb" ? "BNB" : trade.token.symbol %>
-            </td>
-            <td><%= transfer_status_badge(trade.status) %></td>
-            <td class="num">
-              <% if trade.approve_tx_hash.present? %>
-                <div class="fs10 text-mute">
-                  授权：<%= link_to "#{trade.approve_tx_hash[0, 6]}…", "https://bscscan.com/tx/#{trade.approve_tx_hash}", target: "_blank" %>
-                </div>
-              <% end %>
-              <% if trade.tx_hash.present? %>
-                <%= link_to "#{trade.tx_hash[0, 6]}…", "https://bscscan.com/tx/#{trade.tx_hash}", target: "_blank", class: "fs11" %>
-              <% end %>
-              <% if trade.error_message.present? %>
-                <div class="text-mute fs10" title="<%= trade.error_message %>"><%= truncate(trade.error_message, length: 60) %></div>
-              <% end %>
-            </td>
-          </tr>
+          <%= render "trades/row", trade: trade %>
         <% end %>
         <% if @trades.empty? %>
           <tr><td colspan="8" class="text-center text-mute py-4">还没有交易记录</td></tr>

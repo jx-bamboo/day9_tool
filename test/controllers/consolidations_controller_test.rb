@@ -49,8 +49,8 @@ class ConsolidationsControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
-    assert_redirected_to consolidations_path
     items = Consolidation.order(:id).last(2)
+    assert_redirected_to batch_consolidations_path(batch_id: items.first.batch_id)
     assert_equal @addresses.first(2).map(&:id), items.map(&:address_record_id)
     assert items.all? { |i| i.token.native? }
     assert items.all? { |i| i.destination_address == @destination }
@@ -96,8 +96,8 @@ class ConsolidationsControllerTest < ActionDispatch::IntegrationTest
       }
     end
 
-    assert_redirected_to consolidations_path
     item = Consolidation.order(:id).last
+    assert_redirected_to batch_consolidations_path(batch_id: item.batch_id)
     assert_equal @token.id, item.token_id
   end
 
