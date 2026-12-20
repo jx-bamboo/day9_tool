@@ -1,4 +1,7 @@
 Rails.application.routes.draw do
+  # ActionCable：Turbo Streams 实时进度推送
+  mount ActionCable.server => "/cable"
+
   resources :audit_logs, only: [ :index ]
 
   # 关键：new_dispatch 用 collection 的 get，dispatch/pause/resume 用 post
