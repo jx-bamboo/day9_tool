@@ -11,5 +11,7 @@ class User < ApplicationRecord
   has_many :trades
   has_many :consolidations
   has_many :address_generations
+  has_many :balance_refreshes
+  has_many :keystore_backups
   has_many :audit_logs
 end

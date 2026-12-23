@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_151000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_150010) do
   create_table "address_generations", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "address_type", null: false
@@ -37,6 +37,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_151000) do
     t.datetime "updated_at", null: false
     t.index ["auditable_type", "auditable_id"], name: "index_audit_logs_on_auditable"
     t.index ["user_id"], name: "index_audit_logs_on_user_id"
+  end
+
+  create_table "balance_refreshes", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "address_type", null: false
+    t.integer "total_count", default: 0, null: false
+    t.integer "done_count", default: 0, null: false
+    t.integer "failed_count", default: 0, null: false
+    t.integer "web_count", default: 0, null: false
+    t.integer "api_count", default: 0, null: false
+    t.integer "status", default: 0, null: false
+    t.text "error_message"
+    t.json "address_ids"
+    t.json "failures"
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status"], name: "index_balance_refreshes_on_status"
+    t.index ["user_id"], name: "index_balance_refreshes_on_user_id"
   end
 
   create_table "consolidations", force: :cascade do |t|
@@ -77,6 +97,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_151000) do
     t.index ["address"], name: "index_from_addresses_on_address", unique: true
     t.index ["keystore"], name: "index_from_addresses_on_keystore", unique: true
     t.index ["user_id"], name: "index_from_addresses_on_user_id"
+  end
+
+  create_table "keystore_backups", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "address_type", null: false
+    t.integer "total_count", default: 0, null: false
+    t.integer "done_count", default: 0, null: false
+    t.integer "status", default: 0, null: false
+    t.text "error_message"
+    t.text "csv_data"
+    t.string "filename"
+    t.datetime "expires_at"
+    t.datetime "downloaded_at"
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status"], name: "index_keystore_backups_on_status"
+    t.index ["user_id"], name: "index_keystore_backups_on_user_id"
   end
 
   create_table "to_addresses", force: :cascade do |t|
@@ -192,9 +231,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_151000) do
 
   add_foreign_key "address_generations", "users"
   add_foreign_key "audit_logs", "users"
+  add_foreign_key "balance_refreshes", "users"
   add_foreign_key "consolidations", "tokens"
   add_foreign_key "consolidations", "users"
   add_foreign_key "from_addresses", "users"
+  add_foreign_key "keystore_backups", "users"
   add_foreign_key "to_addresses", "users"
   add_foreign_key "tokens", "users"
   add_foreign_key "trades", "tokens"

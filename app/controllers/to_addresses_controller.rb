@@ -146,10 +146,24 @@ class ToAddressesController < ApplicationController
     redirect_to to_addresses_path, alert: "导入失败：#{e.message}"
   end
 
-  # 批量刷新余额（异步）
+  # 批量刷新余额（后台任务 + 进度页）
   def refresh_balances
-    ToAddress.find_each { |r| BalanceRefreshJob.perform_later(r.id, "ToAddress") }
-    redirect_to to_addresses_path, notice: "已提交刷新，稍后自动更新"
+    ids = Array(params[:ids]).reject(&:blank?).map(&:to_i).uniq
+    scope = current_user.to_addresses
+    scope = scope.where(id: ids) if ids.any?
+
+    if scope.empty?
+      return redirect_to to_addresses_path, alert: "没有可刷新的接收地址"
+    end
+
+    refresh = current_user.balance_refreshes.create!(
+      address_type: "to",
+      address_ids: ids.any? ? ids : nil,
+      total_count: scope.count,
+      status: :pending
+    )
+    BalanceRefreshJob.perform_later(refresh.id)
+    redirect_to balance_refresh_path(refresh), notice: "已提交 #{refresh.total_count} 个接收地址余额刷新，正在后台处理"
   end
 
   def qr
@@ -163,26 +177,17 @@ class ToAddressesController < ApplicationController
       return redirect_to to_addresses_path, alert: "执行密码至少 8 位"
     end
 
-    result = KeystoreBackupService.call(
-      addresses: current_user.to_addresses,
-      password: password
-    )
-
-    unless result.ok?
-      return redirect_to to_addresses_path, alert: result.message
+    scope = current_user.to_addresses.where.not(keystore: nil)
+    if scope.empty?
+      return redirect_to to_addresses_path, alert: "没有可备份的地址（全部无加密私钥）"
     end
 
-    AuditService.log!(
-      action: "keystore_backup",
-      user: current_user,
-      metadata: { scope: "to_addresses", count: result.count },
-      request: request
+    backup = current_user.keystore_backups.create!(
+      address_type: "to", total_count: scope.count, status: :pending
     )
-
-    send_data result.csv,
-              filename: "to_addresses_#{Time.current.strftime('%Y%m%d_%H%M%S')}.csv",
-              type: "text/csv",
-              disposition: "attachment"
+    Rails.cache.write("keystore_backup_pwd:#{backup.id}", password, expires_in: 30.minutes)
+    KeystoreBackupJob.perform_later(backup.id)
+    redirect_to keystore_backup_path(backup), notice: "已提交备份，正在后台解密生成 CSV"
   end
 
   private

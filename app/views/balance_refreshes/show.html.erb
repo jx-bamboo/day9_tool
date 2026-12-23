@@ -1,0 +1,11 @@
+<% content_for :title, "刷新余额进度" %>
+
+<% if @refresh.active? %>
+  <% content_for :head do %>
+    <meta http-equiv="refresh" content="5">
+  <% end %>
+<% end %>
+
+<%= turbo_stream_from "balance_refresh_#{@refresh.id}" %>
+
+<%= render "balance_refreshes/progress", refresh: @refresh %>

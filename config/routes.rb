@@ -22,6 +22,10 @@ Rails.application.routes.draw do
     collection { get :batch }
   end
   resources :address_generations, only: [ :show ]
+  resources :balance_refreshes, only: [ :show ]
+  resources :keystore_backups, only: [ :show ] do
+    member { get :download }
+  end
   resources :tokens, only: [ :index, :create, :destroy ]
   resources :to_addresses do
       collection do

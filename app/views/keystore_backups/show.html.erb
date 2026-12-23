@@ -1,0 +1,11 @@
+<% content_for :title, "备份私钥进度" %>
+
+<% if @backup.active? %>
+  <% content_for :head do %>
+    <meta http-equiv="refresh" content="5">
+  <% end %>
+<% end %>
+
+<%= turbo_stream_from "keystore_backup_#{@backup.id}" %>
+
+<%= render "keystore_backups/progress", backup: @backup %>
