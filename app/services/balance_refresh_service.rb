@@ -1,8 +1,8 @@
-# 刷新单个地址余额：优先网页抓取（BscScan），失败/不完整时回退到 RPC API
+# 刷新单个地址余额：网页(BscScan) → Etherscan API → RPC API 逐级回退
 class BalanceRefreshService
   MAX_API_RETRIES = 2
 
-  Result = Struct.new(:ok, :source, :web_unavailable, :error, keyword_init: true) do
+  Result = Struct.new(:ok, :sources, :web_unavailable, :etherscan_unavailable, :error, keyword_init: true) do
     def ok? = !!ok
   end
 
@@ -10,52 +10,79 @@ class BalanceRefreshService
     @tokens = tokens
   end
 
-  def refresh(record, allow_web: true)
+  def refresh(record, allow_web: true, allow_etherscan: true)
     web_unavailable = false
-    web = nil
+    etherscan_unavailable = false
+    sources = []
 
-    if allow_web
-      web_result = WebBalanceService.fetch(record.address, tokens: @tokens.bep20)
-      if web_result.ok?
-        web = web_result
-      else
-        web_unavailable = true
-        Rails.logger.info("[BalanceRefreshService] web failed #{record.address}: #{web_result.error}")
-      end
-    end
-
-    bnb = web&.bnb
+    bnb = nil
     balances = {}
 
-    @tokens.bep20.each do |token|
-      next unless web && web.balances.key?(token.symbol)
-
-      balances[token.symbol] = web.balances[token.symbol].to_s("F")
+    # 1. 网页抓取
+    if allow_web
+      web = WebBalanceService.fetch(record.address, tokens: @tokens.bep20)
+      if web.ok?
+        if web.bnb
+          bnb = web.bnb
+          sources << :web
+        end
+        web.balances.each do |symbol, value|
+          balances[symbol] = value.to_s("F")
+          sources << :web
+        end
+      else
+        web_unavailable = true
+        Rails.logger.info("[BalanceRefreshService] web failed #{record.address}: #{web.error}")
+      end
     end
 
     missing_bnb = bnb.nil?
     missing_tokens = @tokens.bep20.reject { |token| balances.key?(token.symbol) }
 
-    if missing_bnb || missing_tokens.any?
-      begin
-        bnb = with_retry { BalanceService.fetch_bnb(record.address) } if missing_bnb
-        missing_tokens.each do |token|
-          balances[token.symbol] = with_retry { BalanceService.fetch_token(record.address, token) }.to_s("F")
+    # 2. Etherscan API（只补网页缺失的部分）
+    if allow_etherscan && (missing_bnb || missing_tokens.any?)
+      eth = EtherscanBalanceService.fetch(record.address, tokens: missing_tokens)
+      if eth.ok?
+        if missing_bnb
+          bnb = eth.bnb
+          sources << :etherscan
         end
-      rescue StandardError => e
-        Rails.logger.error("[BalanceRefreshService] api failed #{record.address}: #{e.class}: #{e.message}")
-        return Result.new(ok: false, web_unavailable: web_unavailable, error: "#{e.class}: #{e.message}")
+        missing_tokens.each do |token|
+          next unless eth.balances.key?(token.symbol)
+
+          balances[token.symbol] = eth.balances[token.symbol].to_s("F")
+          sources << :etherscan
+        end
+      else
+        etherscan_unavailable = true
+        Rails.logger.info("[BalanceRefreshService] etherscan failed #{record.address}: #{eth.error}")
       end
     end
 
-    source =
-      if web.nil?
-        :api
-      elsif missing_bnb || missing_tokens.any?
-        :mixed
-      else
-        :web
+    missing_bnb = bnb.nil?
+    missing_tokens = @tokens.bep20.reject { |token| balances.key?(token.symbol) }
+
+    # 3. RPC API 兜底（Infura）
+    if missing_bnb || missing_tokens.any?
+      begin
+        if missing_bnb
+          bnb = with_retry { BalanceService.fetch_bnb(record.address) }
+          sources << :api
+        end
+
+        missing_tokens.each do |token|
+          balances[token.symbol] = with_retry { BalanceService.fetch_token(record.address, token) }.to_s("F")
+          sources << :api
+        end
+      rescue StandardError => e
+        Rails.logger.error("[BalanceRefreshService] api failed #{record.address}: #{e.class}: #{e.message}")
+        return Result.new(
+          ok: false, sources: sources.uniq,
+          web_unavailable: web_unavailable, etherscan_unavailable: etherscan_unavailable,
+          error: "#{e.class}: #{e.message}"
+        )
       end
+    end
 
     record.update!(
       bnb_balance: bnb,
@@ -63,9 +90,19 @@ class BalanceRefreshService
       balance_checked_at: Time.current
     )
 
-    Result.new(ok: true, source: source, web_unavailable: web_unavailable)
+    Result.new(
+      ok: true,
+      sources: sources.uniq,
+      web_unavailable: web_unavailable,
+      etherscan_unavailable: etherscan_unavailable
+    )
   rescue StandardError => e
-    Result.new(ok: false, web_unavailable: web_unavailable, error: "#{e.class}: #{e.message}")
+    Result.new(
+      ok: false, sources: sources,
+      web_unavailable: web_unavailable,
+      etherscan_unavailable: etherscan_unavailable,
+      error: "#{e.class}: #{e.message}"
+    )
   end
 
   private

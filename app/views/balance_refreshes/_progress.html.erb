@@ -26,7 +26,8 @@
       <span class="badge-t green">成功 <span class="num"><%= refresh.done_count - refresh.failed_count %></span></span>
       <span class="badge-t red">失败 <span class="num"><%= refresh.failed_count %></span></span>
       <span class="badge-t dim">网页获取 <span class="num"><%= refresh.web_count %></span></span>
-      <span class="badge-t dim">API 获取 <span class="num"><%= refresh.api_count %></span></span>
+      <span class="badge-t dim">Etherscan <span class="num"><%= refresh.etherscan_count %></span></span>
+      <span class="badge-t dim">RPC API <span class="num"><%= refresh.api_count %></span></span>
     </div>
 
     <% if refresh.failed? %>

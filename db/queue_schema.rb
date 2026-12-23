@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_150010) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_160000) do
   create_table "address_generations", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "address_type", null: false
@@ -55,6 +55,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_150010) do
     t.datetime "finished_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "etherscan_count", default: 0, null: false
     t.index ["status"], name: "index_balance_refreshes_on_status"
     t.index ["user_id"], name: "index_balance_refreshes_on_user_id"
   end

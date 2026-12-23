@@ -19,20 +19,20 @@ class BalanceRefreshJob < ApplicationJob
     service = BalanceRefreshService.new(tokens: Token.active)
     failures = []
     web_allowed = true
+    etherscan_allowed = true
 
     scope.find_each do |record|
-      result = service.refresh(record, allow_web: web_allowed)
+      result = service.refresh(record, allow_web: web_allowed, allow_etherscan: etherscan_allowed)
       web_allowed = false if result.web_unavailable
+      etherscan_allowed = false if result.etherscan_unavailable
 
       if result.ok?
-        case result.source
-        when :web
-          refresh.increment!(:web_count)
-        when :mixed
-          refresh.increment!(:web_count)
-          refresh.increment!(:api_count)
-        else
-          refresh.increment!(:api_count)
+        Array(result.sources).each do |source|
+          case source
+          when :web then refresh.increment!(:web_count)
+          when :etherscan then refresh.increment!(:etherscan_count)
+          else refresh.increment!(:api_count)
+          end
         end
       else
         refresh.increment!(:failed_count)
@@ -56,7 +56,7 @@ class BalanceRefreshJob < ApplicationJob
       metadata: {
         address_type: refresh.address_type, total: refresh.total_count,
         done: refresh.done_count, failed: refresh.failed_count,
-        web: refresh.web_count, api: refresh.api_count
+        web: refresh.web_count, etherscan: refresh.etherscan_count, api: refresh.api_count
       }
     )
     broadcast(refresh)
